@@ -1,0 +1,69 @@
+[package]
+name = "ferry"
+version = "1.0.0"
+edition = "2024"
+description = "A tiny portable FTP, FTPS and SFTP server for Windows with a friendly GUI"
+license = "MIT"
+repository = "https://github.com/LukeHarrison1990/ferry"
+readme = "README.md"
+build = "build.rs"
+default-run = "ferry"
+
+[dependencies]
+# GUI
+eframe = { version = "0.38", default-features = false, features = [
+    "accesskit",
+    "clipboard",
+    "default_fonts",
+    "links",
+    "wgpu",
+    "x11",
+    "wayland",
+] }
+# Monochrome emoji fonts so the icons show on every PC
+egui = { version = "0.38", default-features = false, features = ["monochrome_emoji_fonts"] }
+rfd = "0.18"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+# FTP / FTPS
+libunftp = { version = "0.25", default-features = false, features = ["ring"] }
+unftp-sbe-fs = "0.4"
+unftp-core = "0.1"
+slog = "2"
+
+# SFTP
+russh = { version = "0.65", default-features = false, features = ["ring", "flate2"] }
+russh-sftp = "4"
+
+# Crypto, certificates and settings
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "ring"] }
+ring = "0.17"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Runtime and helpers
+tokio = { version = "1", features = ["rt-multi-thread", "net", "fs", "io-util", "sync", "time", "macros"] }
+async-trait = "0.1"
+if-addrs = "0.15"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+
+[[bin]]
+name = "ferry"
+path = "src/main.rs"
+
+[[bin]]
+name = "ferry-cli"
+path = "src/cli.rs"
+
+# libunftp with two small fixes, see vendor/libunftp/FERRY-PATCHES.md
+[patch.crates-io]
+libunftp = { path = "vendor/libunftp" }

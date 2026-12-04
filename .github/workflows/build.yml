@@ -1,0 +1,56 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Tests (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install test clients
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lftp openssh-client
+          pip install paramiko
+      - name: Unit tests
+        run: cargo test --lib
+      - name: End-to-end tests with real FTP, FTPS and SFTP clients
+        run: |
+          cargo build --bin ferry-cli
+          python3 tests/integration_test.py
+
+  windows:
+    name: Windows build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --release --bins
+      - name: Collect
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target/release/ferry.exe dist/Ferry.exe
+          Copy-Item target/release/ferry-cli.exe dist/ferry-cli.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ferry-windows-x64
+          path: dist/*.exe
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.exe
